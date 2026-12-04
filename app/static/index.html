@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiPredict — Triagem Inteligente de Entregas</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f9; color: #1f2937; margin: 0; padding: 24px; }
+    .container { max-width: 820px; margin: 0 auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    h1 { margin-top: 0; font-size: 1.5rem; color: #111827; }
+    p.subtitle { color: #6b7280; margin-bottom: 20px; }
+    .presets { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .presets button { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    .presets button:hover { background: #e0e7ff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; }
+    .submit-btn { margin-top: 22px; width: 100%; background: #2563eb; color: #fff; border: none; padding: 12px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; }
+    .submit-btn:hover { background: #1d4ed8; }
+    .result { margin-top: 24px; padding: 18px; border-radius: 8px; display: none; }
+    .result.ok { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }
+    .result.risk { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; }
+    .result h2 { margin: 0 0 8px 0; font-size: 1.2rem; }
+    .result p { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>LogiPredict — Previsão de Risco de Atraso</h1>
+    <p class="subtitle">Insira os dados do pedido para consultar o modelo de Machine Learning via FastAPI.</p>
+
+    <div class="presets">
+      <button type="button" onclick="fillLowRisk()">Preencher Cenário: Baixo Risco</button>
+      <button type="button" onclick="fillHighRisk()">Preencher Cenário: Alto Risco de Atraso</button>
+    </div>
+
+    <form id="predictForm">
+      <div class="grid">
+        <div>
+          <label for="warehouse_block">Bloco do Armazém</label>
+          <select id="warehouse_block">
+            <option value="A">Bloco A</option>
+            <option value="B">Bloco B</option>
+            <option value="C">Bloco C</option>
+            <option value="D">Bloco D</option>
+            <option value="F" selected>Bloco F</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="mode_of_shipment">Modal de Transporte</label>
+          <select id="mode_of_shipment">
+            <option value="Ship">Navio (Ship)</option>
+            <option value="Flight">Aéreo (Flight)</option>
+            <option value="Road">Rodoviário (Road)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="product_importance">Importância do Produto</label>
+          <select id="product_importance">
+            <option value="low">Baixa (low)</option>
+            <option value="medium" selected>Média (medium)</option>
+            <option value="high">Alta (high)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="gender">Gênero do Cliente</label>
+          <select id="gender">
+            <option value="F">Feminino (F)</option>
+            <option value="M">Masculino (M)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="customer_care_calls">Ligações ao Suporte</label>
+          <input type="number" id="customer_care_calls" value="3" min="0" max="20" required />
+        </div>
+
+        <div>
+          <label for="customer_rating">Avaliação do Cliente (1-5)</label>
+          <input type="number" id="customer_rating" value="4" min="1" max="5" required />
+        </div>
+
+        <div>
+          <label for="cost_of_the_product">Valor do Produto (USD)</label>
+          <input type="number" id="cost_of_the_product" value="180" min="1" step="0.01" required />
+        </div>
+
+        <div>
+          <label for="prior_purchases">Compras Anteriores</label>
+          <input type="number" id="prior_purchases" value="4" min="0" max="50" required />
+        </div>
+
+        <div>
+          <label for="discount_offered">Desconto Aplicado (%)</label>
+          <input type="number" id="discount_offered" value="8" min="0" max="100" step="0.1" required />
+        </div>
+
+        <div>
+          <label for="weight_in_gms">Peso do Pacote (gramas)</label>
+          <input type="number" id="weight_in_gms" value="4800" min="1" required />
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn">Analisar Risco de Entrega</button>
+    </form>
+
+    <div id="resultBox" class="result"></div>
+  </div>
+
+  <script>
+    function fillLowRisk() {
+      document.getElementById("warehouse_block").value = "B";
+      document.getElementById("mode_of_shipment").value = "Flight";
+      document.getElementById("product_importance").value = "low";
+      document.getElementById("customer_care_calls").value = 2;
+      document.getElementById("customer_rating").value = 5;
+      document.getElementById("cost_of_the_product").value = 210;
+      document.getElementById("prior_purchases").value = 6;
+      document.getElementById("discount_offered").value = 5;
+      document.getElementById("weight_in_gms").value = 5200;
+    }
+
+    function fillHighRisk() {
+      document.getElementById("warehouse_block").value = "F";
+      document.getElementById("mode_of_shipment").value = "Ship";
+      document.getElementById("product_importance").value = "high";
+      document.getElementById("customer_care_calls").value = 6;
+      document.getElementById("customer_rating").value = 2;
+      document.getElementById("cost_of_the_product").value = 260;
+      document.getElementById("prior_purchases").value = 3;
+      document.getElementById("discount_offered").value = 38;
+      document.getElementById("weight_in_gms").value = 2400;
+    }
+
+    document.getElementById("predictForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        warehouse_block: document.getElementById("warehouse_block").value,
+        mode_of_shipment: document.getElementById("mode_of_shipment").value,
+        customer_care_calls: Number(document.getElementById("customer_care_calls").value),
+        customer_rating: Number(document.getElementById("customer_rating").value),
+        cost_of_the_product: Number(document.getElementById("cost_of_the_product").value),
+        prior_purchases: Number(document.getElementById("prior_purchases").value),
+        product_importance: document.getElementById("product_importance").value,
+        gender: document.getElementById("gender").value,
+        discount_offered: Number(document.getElementById("discount_offered").value),
+        weight_in_gms: Number(document.getElementById("weight_in_gms").value)
+      };
+
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      const box = document.getElementById("resultBox");
+      box.style.display = "block";
+
+      if (data.delayed === 1) {
+        box.className = "result risk";
+      } else {
+        box.className = "result ok";
+      }
+
+      box.innerHTML = `
+        <h2>Resultado: ${data.status_label} (Classe ${data.delayed})</h2>
+        <p><strong>Probabilidade de Atraso:</strong> ${(data.delay_probability * 100).toFixed(1)}%</p>
+        <p><strong>Ação Recomendada:</strong> ${data.recommended_action}</p>
+      `;
+    });
+  </script>
+</body>
+</html>
